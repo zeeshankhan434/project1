@@ -92,6 +92,28 @@ export function AppSidebar() {
         </SidebarGroup>
 
         <SidebarGroup className="mt-4">
+          <SidebarGroupLabel className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
+            Resources
+          </SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  asChild
+                  isActive={location.startsWith("/blog")}
+                  tooltip="Developer SEO Blog"
+                >
+                  <Link href="/blog" className="font-medium">
+                    <LayoutTemplate className="w-4 h-4 text-emerald-500" />
+                    <span>Developer Blog</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        <SidebarGroup className="mt-4">
           <SidebarGroupLabel className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
             <Folder className="w-3.5 h-3.5" /> Saved Projects
           </SidebarGroupLabel>

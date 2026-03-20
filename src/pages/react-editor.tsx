@@ -14,6 +14,7 @@ import {
   ChevronRight, ChevronDown, Atom, LayoutDashboard, FileCode2
 } from "lucide-react";
 import JSZip from "jszip";
+import { SEO } from "@/components/seo/SEO";
 
 const DEFAULT_FILES: VirtualFiles = {
   "src/index.jsx": `import App from './App';
@@ -433,6 +434,73 @@ export default function ReactEditor() {
   const [newFileName, setNewFileName] = useState("");
   const [showNewFile, setShowNewFile] = useState(false);
 
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleUploadClick = useCallback(() => {
+    fileInputRef.current?.click();
+  }, []);
+
+  const handleFileUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const uploadedFiles = e.target.files;
+    if (!uploadedFiles || uploadedFiles.length === 0) return;
+
+    if (uploadedFiles.length === 1 && uploadedFiles[0].name.endsWith(".zip")) {
+      try {
+        const zip = new JSZip();
+        const zipContent = await zip.loadAsync(uploadedFiles[0]);
+        const newFiles: VirtualFiles = {};
+        let firstFile = "";
+        for (const [relativePath, zipEntry] of Object.entries(zipContent.files)) {
+          if (!zipEntry.dir && !relativePath.includes("node_modules") && !relativePath.startsWith(".") && !relativePath.includes(".git/")) {
+            const content = await zipEntry.async("string");
+            const parts = relativePath.split('/');
+            const cleanPath = parts.length > 1 && parts[0] === uploadedFiles[0].name.replace('.zip', '') ? parts.slice(1).join('/') : relativePath;
+            newFiles[cleanPath] = content;
+            if (!firstFile || cleanPath.endsWith(".jsx") || cleanPath.endsWith(".js") || cleanPath.endsWith(".tsx")) {
+              firstFile = cleanPath;
+            }
+          }
+        }
+        if (Object.keys(newFiles).length > 0) {
+          setFiles(newFiles);
+          setActiveFile(firstFile || Object.keys(newFiles)[0]);
+          toast({ title: "Project imported from ZIP!" });
+        }
+      } catch (err) {
+        toast({ title: "Failed to read ZIP file", variant: "destructive" });
+      }
+    } else {
+      const newFiles: VirtualFiles = {};
+      let firstFile = "";
+      for (let i = 0; i < uploadedFiles.length; i++) {
+        const file = uploadedFiles[i];
+        const rawPath = file.webkitRelativePath || file.name;
+        if (rawPath.includes("node_modules") || rawPath.includes("/.") || rawPath.startsWith(".")) continue;
+        const parts = rawPath.split('/');
+        const cleanPath = parts.length > 1 ? parts.slice(1).join('/') : rawPath;
+        const content = await file.text();
+        newFiles[cleanPath] = content;
+        if (!firstFile || cleanPath.endsWith(".jsx") || cleanPath.endsWith(".js") || cleanPath.endsWith(".tsx")) {
+          firstFile = cleanPath;
+        }
+      }
+      if (Object.keys(newFiles).length > 0) {
+        setFiles(newFiles);
+        setActiveFile(firstFile || Object.keys(newFiles)[0]);
+        toast({ title: "Project files imported!" });
+      }
+    }
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  }, [toast]);
+
+  const handleReset = useCallback(() => {
+    if (confirm("Are you sure you want to reset the project? All your changes will be lost.")) {
+      setFiles(DEFAULT_FILES);
+      setActiveFile("src/App.jsx");
+      toast({ title: "Project reset to defaults." });
+    }
+  }, [toast]);
+
   useEffect(() => {
     if (projectId) {
       const proj = getProject(projectId);
@@ -524,10 +592,16 @@ export default function ReactEditor() {
 
   return (
     <SidebarProvider style={{ "--sidebar-width": "16rem", "--sidebar-width-icon": "3rem" } as React.CSSProperties}>
-      <div className="flex h-screen w-full bg-background overflow-hidden">
-        <AppSidebar />
+      <SEO 
+        title="Best Free React Playground & Online Code Editor"
+        description="A full-featured React browser compiler. Test hooks, design Tailwind components, and export Create-React-App ready code instantly."
+        keywords="react online compiler, test react hooks online, advanced jsx playground, build create react app online, browser react ide for developers, react sandbox for students, frontend react interview prep"
+      />
+      <div className="flex flex-col min-h-screen w-full bg-background overflow-x-hidden">
+        <div className="flex h-[100vh] w-full shrink-0 border-b border-border/50 shadow-2xl z-10">
+          <AppSidebar />
 
-        <div className="flex flex-col flex-1 min-w-0">
+          <div className="flex flex-col flex-1 min-w-0 relative bg-background">
           <AppNavbar
             title={projectName}
             mode="react"
@@ -535,9 +609,20 @@ export default function ReactEditor() {
             onSave={handleSave}
             onDownload={handleDownload}
             isDownloading={isDownloading}
+            onUpload={handleUploadClick}
+            onReset={handleReset}
           />
 
           <main className="flex-1 overflow-hidden">
+            <input
+              type="file"
+              ref={fileInputRef}
+              style={{ display: "none" }}
+              accept=".zip,.js,.jsx,.ts,.tsx,.css,.html,.json"
+              {...({ webkitdirectory: "", directory: "" } as any)}
+              onChange={handleFileUpload}
+              multiple
+            />
             <PanelGroup direction="horizontal">
               {/* File Tree Panel */}
               <Panel defaultSize={14} minSize={10} className="flex flex-col bg-[#161b22] border-r border-white/5">
@@ -655,6 +740,78 @@ export default function ReactEditor() {
           </main>
         </div>
       </div>
+      <ReactEditorSEOContent />
+    </div>
     </SidebarProvider>
+  );
+}
+
+function ReactEditorSEOContent() {
+  return (
+    <article className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-32 prose prose-invert prose-lg prose-cyan w-full">
+      <h1 className="text-4xl font-extrabold tracking-tight mb-8 text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-500">
+        The Ultimate Free React Playground for Builders
+      </h1>
+      
+      <p className="lead text-xl text-muted-foreground mb-12">
+        Spinning up a modern React application can be tedious. Executing <code>npx create-react-app</code> or <code>npm create vite@latest</code> requires downloading hundreds of megabytes of node modules, waiting for installations, and consuming local system resources. CodePlayground transforms this entire workflow into a seamless, browser-native <strong>React Online IDE</strong> that boots up in milliseconds.
+      </p>
+
+      <div className="p-8 bg-card border border-border rounded-3xl shadow-xl mb-16">
+        <h2 className="text-2xl font-bold mb-4 mt-0 text-foreground">Why React Developers Love Our IDE</h2>
+        <ul className="space-y-4 mb-0">
+          <li><strong>Multi-File Architecture:</strong> Unlike basic REPLs, we support full file-tree routing. Create <code>/components</code>, <code>/hooks</code>, and <code>/utils</code> right in the browser. Import modules relatively just like VS Code!</li>
+          <li><strong>Babel Transpilation Online:</strong> Under the hood, we route your JSX and modern ES6+ through a highly optimized Babel standalone worker. It transpiles and executes complex React constructs flawlessly without touching a backend server.</li>
+          <li><strong>1-Click NPM Project Download:</strong> Ready to move to production? Click 'Download ZIP'. We automatically generate a valid <code>package.json</code>, webpack configuration, and proper entry points so you can simply run <code>npm i</code> natively.</li>
+        </ul>
+      </div>
+
+      <h2 className="text-3xl font-bold mt-16 mb-6">Mastering React Hooks and Components Online</h2>
+      <p>
+        The complexity of React often lies in understanding component lifecycle hooks. Our free React editor makes practicing <code>useState</code>, <code>useEffect</code>, <code>useCallback</code>, and <code>useMemo</code> visual and interactive.
+      </p>
+      <p>
+        By splitting your interface into the IDE, Live Preview, and the integrated Developer Console, you can accurately track state mutations. If you trigger an infinite render loop in <code>useEffect</code>, instead of crashing your system, our scoped error boundaries catch the violation and output readable React error stack traces directly to your interface.
+      </p>
+
+      <h3 className="text-2xl font-bold mt-12 mb-4">A Zero-Friction Sandbox for Component Libraries</h3>
+      <p>
+        Design systems and UI libraries like TailwindCSS, Material UI, or Radix are the backbone of modern frontend development. Our React compiler ensures that writing styled components works inherently. Test a complex dark-mode toggle or an interactive data dashboard. You can create as many `*.jsx` or `*.css` files as your project dictates, linking them up intuitively through raw imports. 
+      </p>
+
+      <div className="my-16 border-t border-border/50"></div>
+
+      <h2 className="text-3xl font-bold mb-6">CodeSandbox Alternative: Why Client-Side Compiling Wins</h2>
+      <p>
+        Cloud IDEs like CodeSandbox, StackBlitz, and Replit changed the way we share code. However, they rely heavily on server-side spinning (often using Docker containers). This restricts you when the servers are under heavy load, blocks you if you lose immediate internet access, and frequently results in "Please wait to wake up project" notifications on free tiers.
+      </p>
+      
+      <p>
+        CodePlayground shifts the computational heavy lifting to your local machine’s browser. The React compilation happens on the client. 
+      </p>
+      <ul>
+        <li><strong>Unmatched Speed:</strong> Hot Module Reloading (HMR) simulates instantly.</li>
+        <li><strong>Privacy:</strong> Work on proprietary internal components securely without transmitting your source code to our databases.</li>
+        <li><strong>Offline Resiliency:</strong> Once the editor loads, your compilation engine continues working seamlessly. </li>
+      </ul>
+
+      <div className="my-16 border-t border-border/50"></div>
+
+      <h2 className="text-3xl font-bold mb-8">Frequently Asked Questions</h2>
+      <div className="space-y-8">
+        <div>
+          <h4 className="text-xl font-bold text-cyan-400 mb-2">Can I create multiple files and folders in this React editor?</h4>
+          <p className="text-muted-foreground m-0">Absolutely. The left panel features an Explorer file tree. Click the "+" icon to generate new `.jsx`, `.js`, or `.css` files. You can nest them dynamically (e.g. <code>components/Button.jsx</code>) and import them freely inside `App.jsx`.</p>
+        </div>
+        <div>
+          <h4 className="text-xl font-bold text-cyan-400 mb-2">How do I export my finished React project?</h4>
+          <p className="text-muted-foreground m-0">Simply click the "Download" icon in the navigation bar. Our framework converts your virtual file tree into a production-ready Zip archive, complete with a boilerplate <code>public/index.html</code> and <code>package.json</code> formatted specifically for Create-React-App structures.</p>
+        </div>
+        <div>
+          <h4 className="text-xl font-bold text-cyan-400 mb-2">Are there limitations on what React features I can practice?</h4>
+          <p className="text-muted-foreground m-0">No! The editor provides full access to React v18 functionality. You can utilize React Context Providers, Portals, Suspense, Error Boundaries, custom hooks, and external REST API fetching via `fetch()` without restriction.</p>
+        </div>
+      </div>
+      </article>
   );
 }

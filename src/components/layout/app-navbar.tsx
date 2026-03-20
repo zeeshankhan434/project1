@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { SidebarTrigger } from "@/components/ui/sidebar";
-import { Save, Settings2, Moon, Sun, Download, Loader2, Code2, Atom } from "lucide-react";
+import { Save, Settings2, Moon, Sun, Download, Loader2, Code2, Atom, Upload, RotateCcw } from "lucide-react";
 import { useEffect, useState } from "react";
 
 interface AppNavbarProps {
@@ -9,6 +9,8 @@ interface AppNavbarProps {
   onSave?: () => void;
   onFormat?: () => void;
   onDownload?: () => void;
+  onUpload?: () => void;
+  onReset?: () => void;
   isDownloading?: boolean;
   mode?: "web" | "react";
 }
@@ -75,7 +77,33 @@ export function AppNavbar({ title, isSaving, onSave, onFormat, onDownload, isDow
             ) : (
               <Download className="w-3.5 h-3.5" />
             )}
-            <span className="hidden md:inline">Download ZIP</span>
+            <span className="hidden md:inline">Download</span>
+          </Button>
+        )}
+
+        {onUpload && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onUpload}
+            className="text-xs h-7 px-2.5 text-muted-foreground hover:text-foreground hidden sm:flex gap-1.5 transition-colors"
+            title="Upload project ZIP or Folder"
+          >
+            <Upload className="w-3.5 h-3.5" />
+            <span className="hidden md:inline">Upload</span>
+          </Button>
+        )}
+
+        {onReset && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onReset}
+            className="text-xs h-7 px-2.5 text-muted-foreground hover:text-destructive hidden sm:flex gap-1.5 transition-colors"
+            title="Reset project to defaults"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span className="hidden md:inline">Reset</span>
           </Button>
         )}
 

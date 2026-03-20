@@ -106,16 +106,27 @@ function getBoilerplateDoc(): string {
         var dir = filePath.split('/').slice(0, -1).join('/');
 
         // Find all local imports and process them first
-        var importRegex = /^import\s+.+?\s+from\s+['"](\.[^'"]+)['"]\s*;?/gm;
+        var localImportRegex = /import\s+[^'"]*?from\s+['"](\.[^'"]+)['"]\s*;?/g;
         var match;
-        while ((match = importRegex.exec(code)) !== null) {
+        while ((match = localImportRegex.exec(code)) !== null) {
           var resolvedNoExt = resolvePath(match[1], dir);
           var resolved = tryResolve(resolvedNoExt, files);
           if (resolved) processFile(resolved);
         }
 
-        // Strip local imports (they're inlined)
-        var processed = code.replace(/^import\s+.+?\s+from\s+['"](\.[^'"]+)['"]\s*;?/gm, '');
+        var processed = code;
+        
+        // Handle React imports (e.g., import { useState } from 'react')
+        processed = processed.replace(/import\s+(?:React\s*,?\s*)?\{([^}]+)\}\s+from\s+['"]react['"]\s*;?/g, function(_, imports) {
+          return 'const {' + imports + '} = React;';
+        });
+        
+        // Strip other variable assignment imports
+        processed = processed.replace(/import\s+[^'"]*\s+from\s+['"][^'"]+['"]\s*;?/g, '');
+        
+        // Strip side-effect imports (e.g., import './styles.css')
+        processed = processed.replace(/import\s+['"][^'"]+['"]\s*;?/g, '');
+
         // Strip export keywords
         processed = processed
           .replace(/\bexport\s+default\s+/g, '')
@@ -162,7 +173,7 @@ function getBoilerplateDoc(): string {
       try {
         var bundled = bundleFiles(jsFiles);
         var transformed = Babel.transform(bundled, {
-          presets: [['react', {}]],
+          presets: ['env', 'react'],
           filename: 'bundle.jsx'
         }).code;
 
